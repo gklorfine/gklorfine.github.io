@@ -290,20 +290,59 @@
     if ('requestIdleCallback' in window) requestIdleCallback(loadPhoto, { timeout: 3000 });
     else window.addEventListener('load', function() { setTimeout(loadPhoto, 1000); });
 
-    function show(el) { loadPhoto(); place(el); popup.classList.add('is-visible'); }
-    function hide() { popup.classList.remove('is-visible'); }
+    /* Touch/pen taps are told apart from mouse input via Pointer Events. A tap
+       fires emulated mouseenter/mouseleave events; those are ignored for a moment
+       after a touch, so a tap simply toggles. Mouse behaviour is unchanged. */
+    var current = null;
+    var openedByTouch = false;
+    var lastTouch = 0;
+    function recentTouch() { return Date.now() - lastTouch < 800; }
+
+    function setExpanded() {
+      var open = popup.classList.contains('is-visible');
+      document.querySelectorAll('.photo-tooltip').forEach(function(t) {
+        t.setAttribute('aria-expanded', open && t === current ? 'true' : 'false');
+      });
+    }
+
+    function show(el) { loadPhoto(); place(el); popup.classList.add('is-visible'); current = el; setExpanded(); }
+    function hide() { popup.classList.remove('is-visible'); openedByTouch = false; setExpanded(); }
+    function toggle(el, byTouch) {
+      if (popup.classList.contains('is-visible')) { hide(); return; }
+      show(el);
+      openedByTouch = !!byTouch;
+    }
 
     function attach() {
       document.querySelectorAll('.photo-tooltip').forEach(function(el) {
         if (el.dataset.ringo) return;
         el.dataset.ringo = '1';
-        el.addEventListener('mouseenter', function() { show(el); });
-        el.addEventListener('mouseleave', hide);
-        el.addEventListener('click', function() {
-          if (popup.classList.contains('is-visible')) hide(); else show(el);
+        el.setAttribute('role', 'button');
+        el.setAttribute('tabindex', '0');
+        el.setAttribute('aria-expanded', 'false');
+        el.addEventListener('pointerdown', function(e) {
+          if (e.pointerType === 'touch' || e.pointerType === 'pen') lastTouch = Date.now();
+        });
+        el.addEventListener('mouseenter', function() { if (recentTouch()) return; show(el); });
+        el.addEventListener('mouseleave', function() { if (recentTouch() || openedByTouch) return; hide(); });
+        el.addEventListener('click', function() { toggle(el, recentTouch()); });
+        el.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); toggle(el, false); }
+          else if (e.key === 'Escape') hide();
         });
       });
     }
+
+    /* After a tap opens it: a tap anywhere else closes it. */
+    document.addEventListener('pointerdown', function(e) {
+      if (!openedByTouch || !popup.classList.contains('is-visible')) return;
+      if (current && current.contains(e.target)) return;
+      hide();
+    }, true);
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && popup.classList.contains('is-visible')) hide();
+    });
+    window.addEventListener('resize', function() { if (openedByTouch) hide(); }, { passive: true });
 
     window.addEventListener('scroll', hide, { passive: true });
     document.getElementById('_pushState').addEventListener('hy-push-state-start', hide);
@@ -406,3 +445,175 @@ Example code for using Matamo as alternative analytics solution.
 </script>
 {% endif %}
 {% endcomment %}
+
+<script>
+  /* Background: a mosaic display of the hair x eye colour table (Snee, 1974).
+     At the top of a page the tiles show the independence model (a plain grid);
+     scrolling moves them to the observed counts and fades in residual shading
+     (blue = more people than expected, red = fewer, dashed = fewer).
+     Phones have no margins, so there the header's bottom rule becomes a
+     one-line version: 16 equal grey segments that resize and colour in. */
+  (function () {
+    if (!window.requestAnimationFrame || !document.createElement('canvas').getContext) return;
+
+    var O = [[68, 20, 15, 5], [119, 84, 54, 29], [26, 17, 14, 14], [7, 94, 10, 16]];
+    var N = 0, rs = [0, 0, 0, 0], cs = [0, 0, 0, 0], R = [], i, j;
+    for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) { N += O[i][j]; rs[i] += O[i][j]; cs[j] += O[i][j]; }
+    for (i = 0; i < 4; i++) { R.push([]); for (j = 0; j < 4; j++) { var e = rs[i] * cs[j] / N; R[i].push((O[i][j] - e) / Math.sqrt(e)); } }
+
+    var body = document.body, navbar = document.getElementById('_navbar');
+    var cv = document.createElement('canvas');
+    cv.id = '_stat-bg';
+    cv.setAttribute('aria-hidden', 'true');
+    body.insertBefore(cv, body.firstChild);
+    body.classList.add('has-stat-bg');
+    var ctx = cv.getContext('2d');
+
+    var W = 0, H = 0, docH = 1, colL = 0, colR = 0, hdrB = 60, C = {}, raf = 0, line = false, last = '';
+    /* Reduced motion: show the finished, shaded mosaic and keep it still. */
+    var still = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+    /* Every page is paced by the home page (the longest), so a short page
+       like R Packages shows only the start of the change instead of rushing
+       through all of it. Away from home, the home page's height at this
+       width comes from this visit's cache, or is measured once in a hidden
+       frame. */
+    var HOME = '{{ "/" | relative_url }}', homeH = null, homeW = 0, homeFrame = null;
+    function onHome() { var q = location.pathname; return q === HOME || q === HOME + 'index.html'; }
+    function cacheGet(w) { try { var v = sessionStorage.getItem('statHomeH:' + w); return v ? +v : null; } catch (e) { return null; } }
+    function cacheSet(w, v) { try { sessionStorage.setItem('statHomeH:' + w, String(v)); } catch (e) {} }
+    function measureHome(w) {
+      if (homeFrame) return;
+      var f = homeFrame = document.createElement('iframe');
+      f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.title = '';
+      f.style.cssText = 'position:fixed;left:-10000px;top:0;border:0;visibility:hidden;pointer-events:none;width:' + window.innerWidth + 'px;height:' + H + 'px';
+      f.onload = function () {
+        var d = f.contentDocument, done = function () {
+          requestAnimationFrame(function () {
+            var h = d && d.documentElement ? d.documentElement.scrollHeight : 0;
+            if (h) cacheSet(w, h);
+            f.remove(); homeFrame = null;
+            /* Width changed while measuring: start over at the new width.
+               If measuring failed, fall back to this page's own length. */
+            if (w === homeW) homeH = h || docH; else { homeW = 0; measure(); }
+            last = ''; req();
+          });
+        };
+        if (d && d.fonts && d.fonts.ready) d.fonts.ready.then(done, done); else done();
+      };
+      f.src = HOME;
+      body.appendChild(f);
+    }
+
+    function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function rgba(k, a) { return 'rgba(' + C[k] + ',' + a + ')'; }
+    function shade(r, k) { var a = Math.abs(r); return a >= 4 ? k[0] : a >= 2 ? k[1] : a >= 1 ? k[2] : 0; }
+
+    function readColors() {
+      var s = getComputedStyle(body);
+      C.ink = s.getPropertyValue('--stat-ink').trim();
+      C.pos = s.getPropertyValue('--stat-pos').trim();
+      C.neg = s.getPropertyValue('--stat-neg').trim();
+    }
+    function measure() {
+      var main = document.getElementById('_main');
+      if (main) {
+        var r = main.getBoundingClientRect(), cs2 = getComputedStyle(main);
+        colL = r.left + parseFloat(cs2.paddingLeft);
+        colR = r.right - parseFloat(cs2.paddingRight);
+      }
+      docH = document.documentElement.scrollHeight;
+      var w = document.documentElement.clientWidth;
+      if (onHome()) { homeW = w; homeH = docH; cacheSet(w, docH); }
+      else if (w !== homeW) { homeW = w; homeH = cacheGet(w); if (homeH === null) measureHome(w); }
+      if (navbar) hdrB = navbar.getBoundingClientRect().bottom;
+    }
+    function resize() {
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      /* Width without a classic scrollbar, so the mosaic is not hidden under it. */
+      W = document.documentElement.clientWidth || window.innerWidth; H = window.innerHeight;
+      measure();
+      /* Phones: the canvas shrinks to a 2px strip just below the header,
+         in front of the page so text never scrolls over the line.
+         (innerWidth, to match the CSS breakpoint.) */
+      line = window.innerWidth < 700;
+      cv.classList.toggle('is-line', line);
+      cv.style.top = line ? hdrB + 'px' : '';
+      cv.width = Math.round(W * dpr); cv.height = Math.round((line ? 2 : H) * dpr); last = "";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      req();
+    }
+    function req() { if (!raf) raf = requestAnimationFrame(draw); }
+
+    /* Fade the tiles out under the text column so the text stays crisp. */
+    function veil(s) {
+      var pad = 90, x0 = colL - pad, x1 = colR + pad, f = pad / (x1 - x0);
+      var g = ctx.createLinearGradient(x0, 0, x1, 0);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(f, 'rgba(0,0,0,' + s + ')');
+      g.addColorStop(1 - f, 'rgba(0,0,0,' + s + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.save(); ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = g; ctx.fillRect(x0, 0, x1 - x0, H); ctx.restore();
+    }
+
+    function draw() {
+      raf = 0;
+      /* Until the home page's height is known, hold the starting state. */
+      var span = homeH === null ? Infinity : Math.max(docH, homeH) - H;
+      var p = clamp(window.scrollY / Math.max(1, span), 0, 1);
+      var u = still && still.matches ? 1 : clamp(p / .72, 0, 1), t = u * u * (3 - 2 * u);
+      /* Skip the frame when nothing visible would change (e.g. past 72% scroll). */
+      var key = t.toFixed(4) + '|' + W + '|' + H + '|' + colL + '|' + colR + '|' + hdrB + '|' + C.ink + C.pos;
+      if (key === last) return;
+      last = key;
+      ctx.clearRect(0, 0, W, H);
+      var x, y, w, h, r, a;
+
+      if (line) {
+        /* Phone: one-line mosaic along the header's bottom edge. */
+        var g1 = 6, g2 = 1.5, aw = W - g1 * 3 - g2 * 12;
+        x = 0;
+        for (i = 0; i < 4; i++) {
+          for (j = 0; j < 4; j++) {
+            w = aw * lerp(1 / 16, O[i][j] / N, t); r = R[i][j] * t; a = shade(r, [.8, .6, .38]);
+            ctx.fillStyle = a ? rgba(r > 0 ? 'pos' : 'neg', a) : rgba('ink', .2);
+            ctx.fillRect(x, 0, Math.max(0, w), 2);
+            x += w + (j < 3 ? g2 : 0);
+          }
+          x += g1;
+        }
+        return;
+      }
+
+      /* Desktop: full-bleed mosaic. Columns = hair colour, rows = eye colour. */
+      var x0 = 26, y0 = hdrB + 20, G1 = 12, G2 = 7;
+      var aw2 = W - 52 - G1 * 3, ah = H - 30 - y0 - G2 * 3;
+      x = x0;
+      for (i = 0; i < 4; i++) {
+        w = aw2 * rs[i] / N; y = y0;
+        for (j = 0; j < 4; j++) {
+          h = ah * lerp(cs[j] / N, O[i][j] / rs[i], t); r = R[i][j] * t; a = shade(r, [.1, .055, .02]);
+          if (a) { ctx.fillStyle = rgba(r > 0 ? 'pos' : 'neg', a); ctx.fillRect(x, y, w, h); }
+          ctx.setLineDash(r < -1 ? [3, 3] : []);
+          ctx.strokeStyle = rgba(r > 1 ? 'pos' : r < -1 ? 'neg' : 'ink', r > 1 || r < -1 ? .22 : .09);
+          ctx.strokeRect(x + .5, y + .5, w - 1, Math.max(0, h - 1));
+          y += h + G2;
+        }
+        ctx.setLineDash([]);
+        x += w + G1;
+      }
+      veil(.62);
+    }
+
+    readColors(); resize();
+    window.addEventListener('scroll', req, { passive: true });
+    window.addEventListener('resize', resize);
+    /* Page height changes when images load or push-state swaps the page. */
+    if (window.ResizeObserver) new ResizeObserver(function () { measure(); if (line) cv.style.top = hdrB + 'px'; req(); }).observe(body);
+    /* Theme switches toggle classes on <body>. */
+    new MutationObserver(function () { readColors(); req(); }).observe(body, { attributes: true, attributeFilter: ['class'] });
+    var ps = document.getElementById('_pushState');
+    if (ps) ps.addEventListener('hy-push-state-after', function () { measure(); req(); });
+    if (still && still.addEventListener) still.addEventListener('change', req);
+  })();
+</script>

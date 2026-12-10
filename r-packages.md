@@ -17,16 +17,16 @@ hide_title: true
     <span class="pkg-desc">Fourfold displays for 'ggplot2'</span>
   </a>
 
-  <a class="pkg-card no-mark-external" href="https://friendly.github.io/vcdExtra/">
-    <img src="/assets/img/hex/vcdExtra.webp" alt="vcdExtra hex logo">
-    <span class="pkg-name">vcdExtra</span>
-    <span class="pkg-desc">'vcd' extensions and additions</span>
-  </a>
-
   <a class="pkg-card no-mark-external" href="https://friendly.github.io/ggmosaic2/">
     <img src="/assets/img/hex/ggmosaic2.webp" alt="ggmosaic2 hex logo">
     <span class="pkg-name">ggmosaic2</span>
     <span class="pkg-desc">Mosaic plots in the 'ggplot2' framework, extended</span>
+  </a>
+
+  <a class="pkg-card no-mark-external" href="https://friendly.github.io/vcdExtra/">
+    <img src="/assets/img/hex/vcdExtra.webp" alt="vcdExtra hex logo">
+    <span class="pkg-name">vcdExtra</span>
+    <span class="pkg-desc">'vcd' extensions and additions</span>
   </a>
 </div>
 
