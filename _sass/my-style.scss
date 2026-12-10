@@ -116,6 +116,11 @@ body::before,
   margin-right: auto;
   text-decoration: none !important;
   border: 0 !important;
+  // Only the logo (and the name, once it's showing) are clickable,
+  // not the empty space the hidden name takes up.
+  pointer-events: none;
+
+  > * { pointer-events: auto; }
 
   &:hover .site-mark-logo,
   &:focus-visible .site-mark-logo {
@@ -124,7 +129,7 @@ body::before,
 }
 
 .site-mark-name {
-  margin-left: .65rem;
+  padding-left: .65rem;  // padding, so the gap next to the logo is clickable too
   font-family: var(--font-family-heading);
   font-weight: 600;
   font-size: .95rem;
@@ -135,9 +140,12 @@ body::before,
   transform: translateY(.45rem);
   transition: opacity .25s ease, transform .4s $ease-out, color .3s ease;
 
-  .show-name & {
+  .site-mark > & { pointer-events: none; }
+
+  .show-name .site-mark > & {
     opacity: 1;
     transform: none;
+    pointer-events: auto;
   }
 
   // Very narrow phones: keep the header uncluttered.
