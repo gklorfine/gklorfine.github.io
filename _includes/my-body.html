@@ -1,35 +1,4 @@
 <script>
-  (function() {
-    /* Text links shown in the top navbar, in order. (Block comment: the production build joins lines.) */
-    var links = [
-      { id: '_nav-home', href: '/', text: 'Home' },
-      { id: '_nav-rpkgs', href: '/r-packages/', text: 'R Packages' }
-    ];
-
-    function addNavLinks() {
-      var bar = document.querySelector('#_navbar .nav-btn-bar');
-      if (!bar) return;
-      var prev = bar.querySelector('#_menu');
-      if (!prev) return;
-      links.forEach(function(link) {
-        var a = document.getElementById(link.id);
-        if (!a) {
-          a = document.createElement('a');
-          a.id = link.id;
-          a.href = link.href;
-          a.className = 'nav-btn nav-home-link';
-          a.textContent = link.text;
-          prev.after(a);
-        }
-        prev = a;
-      });
-    }
-    addNavLinks();
-    document.getElementById('_pushState').addEventListener('hy-push-state-after', addNavLinks);
-  })();
-</script>
-
-<script>
   document.addEventListener('submit', function(e) {
     var form = e.target.closest('.contact-form');
     if (!form) return;
@@ -50,245 +19,297 @@
   });
 </script>
 
-<img id="ringo-popup" src="/assets/img/Ringo.png" alt="Ringo">
+<script>
+  /* Site header: hairline once scrolled, active-page indicator, remembered theme. */
+  (function() {
+    var navbar = document.getElementById('_navbar');
+    var pushState = document.getElementById('_pushState');
+    if (!navbar) return;
+
+    /* Hairline under the header once the page is scrolled. */
+    var ticking = false;
+    function updateScrolled() {
+      ticking = false;
+      navbar.classList.toggle('is-scrolled', window.scrollY > 4);
+    }
+    window.addEventListener('scroll', function() {
+      if (!ticking) { ticking = true; requestAnimationFrame(updateScrolled); }
+    }, { passive: true });
+    updateScrolled();
+
+    /* Active link + sliding indicator. */
+    var links = Array.prototype.slice.call(navbar.querySelectorAll('.site-nav-link'));
+    var indicator = navbar.querySelector('.site-nav-indicator');
+
+    function normalize(path) {
+      return path.replace(/index\.html$/, '').replace(/\/?$/, '/');
+    }
+
+    function setActive(path) {
+      var current = null;
+      path = normalize(path);
+      links.forEach(function(a) {
+        var on = normalize(a.getAttribute('data-nav')) === path;
+        a.classList.toggle('is-active', on);
+        if (on) { a.setAttribute('aria-current', 'page'); current = a; }
+        else a.removeAttribute('aria-current');
+      });
+      if (!indicator) return;
+      if (current) {
+        indicator.style.width = current.offsetWidth + 'px';
+        indicator.style.transform = 'translateX(' + current.offsetLeft + 'px)';
+        indicator.style.opacity = '1';
+      } else {
+        indicator.style.opacity = '0';
+      }
+    }
+
+    setActive(location.pathname);
+    /* Enable the slide only after the first placement, so it doesn't animate in on load. */
+    requestAnimationFrame(function() { navbar.classList.add('is-ready'); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function() { setActive(location.pathname); });
+    window.addEventListener('resize', function() { setActive(location.pathname); }, { passive: true });
+
+    if (pushState) {
+      pushState.addEventListener('hy-push-state-start', function(e) {
+        var url = e.detail && e.detail.url;
+        if (url) setActive(new URL(url, location.href).pathname);
+      });
+      pushState.addEventListener('hy-push-state-after', function() { setActive(location.pathname); });
+      pushState.addEventListener('hy-push-state-networkerror', function() { setActive(location.pathname); });
+    }
+
+    /* Name hand-off: once the big name on the homepage scrolls under the header,
+       a small copy slides in next to the logo. Pages without it show it always. */
+    var nameObserver = null;
+    function watchName() {
+      if (nameObserver) { nameObserver.disconnect(); nameObserver = null; }
+      var hero = document.querySelector('#_main .hero-name');
+      if (!hero || !('IntersectionObserver' in window)) {
+        navbar.classList.add('show-name');
+        return;
+      }
+      var headerH = navbar.offsetHeight;
+      nameObserver = new IntersectionObserver(function(entries) {
+        var e = entries[entries.length - 1];
+        navbar.classList.toggle('show-name', !e.isIntersecting && e.boundingClientRect.top < headerH);
+      }, { rootMargin: '-' + headerH + 'px 0px 0px 0px', threshold: 0 });
+      nameObserver.observe(hero);
+    }
+    watchName();
+    if (pushState) pushState.addEventListener('hy-push-state-after', watchName);
+
+    /* Remember the visitor's light/dark choice (dark is the default). */
+    document.addEventListener('hydejack-dark-mode-toggle', function(e) {
+      try { localStorage.setItem('theme', e.detail ? 'dark' : 'light'); } catch (err) {}
+    });
+  })();
+</script>
+
+<script>
+  /* Softer page transitions: Hydejack drops new pages in from 3rem above;
+     this turns that into a short, gentle rise and a quicker fade-out. */
+  (function() {
+    var pushState = document.getElementById('_pushState');
+    if (!pushState || !('getAnimations' in Element.prototype)) return;
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function retune(el, keyframes, timing) {
+      if (!el) return;
+      el.getAnimations().forEach(function(anim) {
+        try {
+          if (reduce.matches) {
+            anim.effect.setKeyframes([{ opacity: keyframes[0].opacity }, { opacity: keyframes[1].opacity }]);
+          } else {
+            anim.effect.setKeyframes(keyframes);
+          }
+          anim.effect.updateTiming(timing);
+        } catch (err) {}
+      });
+    }
+
+    /* Hydejack creates its animations in its own listeners, which run after */
+    /* these; a microtask lands right after them and before the next frame. */
+    pushState.addEventListener('hy-push-state-start', function() {
+      Promise.resolve().then(function() {
+        retune(document.getElementById('_main'),
+          [{ opacity: 1 }, { opacity: 0 }],
+          { duration: 220, easing: 'cubic-bezier(.4, 0, 1, 1)' });
+      });
+    });
+    pushState.addEventListener('hy-push-state-after', function() {
+      Promise.resolve().then(function() {
+        retune(document.getElementById('_main'),
+          [{ opacity: 0, transform: 'translateY(.5rem)' }, { opacity: 1, transform: 'none' }],
+          { duration: 420, easing: 'cubic-bezier(.2, .7, .2, 1)' });
+      });
+    });
+  })();
+</script>
+
+<script>
+  /* Hang leading emoji (e.g. in "Highlights") in the list gutter so the text lines up. */
+  (function() {
+    var EMOJI = /^\s*((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|‍(?:\p{Extended_Pictographic}))*)\s*/u;
+
+    function hang(root) {
+      if (!root) return;
+      root.querySelectorAll('article.page li').forEach(function(li) {
+        if (li.classList.contains('has-emoji')) return;
+        var node = li.firstChild;
+        while (node && node.nodeType === 3 && !node.textContent.trim()) node = node.nextSibling;
+        /* Loose list items wrap their text in a <p>; look inside it. */
+        if (node && node.nodeType === 1 && node.tagName === 'P') {
+          node = node.firstChild;
+          while (node && node.nodeType === 3 && !node.textContent.trim()) node = node.nextSibling;
+        }
+        if (!node || node.nodeType !== 3) return;
+        var m = node.textContent.match(EMOJI);
+        if (!m) return;
+        var span = document.createElement('span');
+        span.className = 'li-emoji';
+        span.setAttribute('aria-hidden', 'true');
+        span.textContent = m[1];
+        node.textContent = node.textContent.slice(m[0].length);
+        li.insertBefore(span, li.firstChild);
+        li.classList.add('has-emoji');
+        if (li.parentElement) li.parentElement.classList.add('emoji-list');
+      });
+    }
+
+    try { hang(document.getElementById('_main')); } catch (e) { return; }
+    var pushState = document.getElementById('_pushState');
+    if (pushState) {
+      pushState.addEventListener('hy-push-state-ready', function(e) {
+        var els = (e.detail && e.detail.replaceEls) || [];
+        els.forEach(hang);
+      });
+      pushState.addEventListener('hy-push-state-after', function() { hang(document.getElementById('_main')); });
+    }
+  })();
+</script>
+
+<img id="ringo-popup" data-src="/assets/img/ringo-popup.jpg" alt="Ringo" width="160" height="213" decoding="async">
 <nav id="js-toc" aria-label="Table of contents"></nav>
 <script>
   (function() {
     var nav = document.getElementById('js-toc');
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var targets = [];
 
     function buildTOC() {
       nav.innerHTML = '';
+      targets = [];
 
       if (!window.matchMedia('(min-width: 104rem)').matches) return;
       if (!document.querySelector('article.page')) return;
 
       var items = [];
 
-      var pageTitle = document.querySelector('article.page h1.page-title');
-      if (pageTitle) items.push({ text: pageTitle.textContent.trim(), href: '#' });
+      /* Skip titles hidden with `hide_title` (they carry .sr-only). */
+      var pageTitle = document.querySelector('article.page .page-title:not(.sr-only)');
+      if (pageTitle) items.push({ text: pageTitle.textContent.trim(), href: '#', el: pageTitle });
 
       document.querySelectorAll('article.page h1:not(.page-title), article.page h2').forEach(function(h) {
         if (!h.id) return;
         var clone = h.cloneNode(true);
         clone.querySelectorAll('a, span').forEach(function(el) { el.remove(); });
-        items.push({ text: clone.textContent.trim(), href: '#' + h.id });
+        items.push({ text: clone.textContent.trim(), href: '#' + h.id, el: h });
       });
 
-      if (!items.length) return;
+      if (items.length < 2) return;
 
       var label = document.createElement('p');
       label.textContent = 'TABLE OF CONTENTS';
       nav.appendChild(label);
 
       var ul = document.createElement('ol');
-      items.forEach(function(item, i) {
+      items.forEach(function(item) {
         var li = document.createElement('li');
         var a = document.createElement('a');
         a.href = item.href;
         a.textContent = item.text;
+        a.addEventListener('click', function(e) {
+          e.preventDefault();
+          var behavior = reduce.matches ? 'auto' : 'smooth';
+          if (item.href === '#') window.scrollTo({ top: 0, behavior: behavior });
+          else item.el.scrollIntoView({ behavior: behavior, block: 'start' });
+        });
         li.appendChild(a);
         ul.appendChild(li);
+        targets.push({ el: item.el, link: a });
       });
       nav.appendChild(ul);
+      spy();
+    }
+
+    /* Highlight the section currently being read. */
+    var ticking = false;
+    function spy() {
+      ticking = false;
+      if (!targets.length) return;
+      var line = 120;
+      var active = targets[0];
+      targets.forEach(function(t) {
+        if (t.el.getBoundingClientRect().top <= line) active = t;
+      });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+        active = targets[targets.length - 1];
+      }
+      targets.forEach(function(t) { t.link.classList.toggle('is-active', t === active); });
     }
 
     buildTOC();
     document.getElementById('_pushState').addEventListener('hy-push-state-after', buildTOC);
     window.addEventListener('resize', buildTOC, { passive: true });
+    window.addEventListener('scroll', function() {
+      if (!ticking) { ticking = true; requestAnimationFrame(spy); }
+    }, { passive: true });
   })();
 </script>
 <script>
   (function() {
     var popup = document.getElementById('ringo-popup');
+    var navbar = document.getElementById('_navbar');
+
+    /* Above the name by default; below it if the header would cover it. */
+    function place(el) {
+      var r = el.getBoundingClientRect();
+      var headerBottom = navbar ? navbar.getBoundingClientRect().bottom : 0;
+      var above = r.top - 221;
+      var below = above < headerBottom + 8;
+      popup.style.left = Math.max(8, Math.min(r.left + r.width / 2 - 80, window.innerWidth - 168)) + 'px';
+      popup.style.top  = (below ? r.bottom + 8 : above) + 'px';
+      popup.classList.toggle('is-below', below);
+    }
+
+    /* Fetch the photo once the page is idle (or on first hover), not during page load. */
+    function loadPhoto() {
+      if (!popup.getAttribute('src') && popup.dataset.src) popup.src = popup.dataset.src;
+    }
+    if ('requestIdleCallback' in window) requestIdleCallback(loadPhoto, { timeout: 3000 });
+    else window.addEventListener('load', function() { setTimeout(loadPhoto, 1000); });
+
+    function show(el) { loadPhoto(); place(el); popup.classList.add('is-visible'); }
+    function hide() { popup.classList.remove('is-visible'); }
 
     function attach() {
       document.querySelectorAll('.photo-tooltip').forEach(function(el) {
-        el.addEventListener('mouseenter', function(e) {
-          var r = el.getBoundingClientRect();
-          popup.style.left = Math.min(r.left + r.width / 2 - 80, window.innerWidth - 168) + 'px';
-          popup.style.top  = (r.top - 221) + 'px';
-          popup.style.display = 'block';
-        });
-        el.addEventListener('mouseleave', function() { popup.style.display = 'none'; });
+        if (el.dataset.ringo) return;
+        el.dataset.ringo = '1';
+        el.addEventListener('mouseenter', function() { show(el); });
+        el.addEventListener('mouseleave', hide);
         el.addEventListener('click', function() {
-          popup.style.display = popup.style.display === 'block' ? 'none' : 'block';
-          if (popup.style.display === 'block') {
-            var r = el.getBoundingClientRect();
-            popup.style.left = Math.min(r.left + r.width / 2 - 80, window.innerWidth - 168) + 'px';
-            popup.style.top  = (r.top - 221) + 'px';
-          }
+          if (popup.classList.contains('is-visible')) hide(); else show(el);
         });
       });
     }
+
+    window.addEventListener('scroll', hide, { passive: true });
+    document.getElementById('_pushState').addEventListener('hy-push-state-start', hide);
 
     attach();
     document.getElementById('_pushState').addEventListener('hy-push-state-after', attach);
-  })();
-</script>
-
-<a id="scroll-indicator" href="{{ '/' | relative_url }}" aria-label="About me">
-  <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-    <polyline points="9 18 15 12 9 6"></polyline>
-  </svg>
-</a>
-<script>
-  (function() {
-    var hiddenMain = null;
-    var restoreTimer = 0;
-
-    function isCoverRevealClick(event) {
-      var trigger = event.target.closest && event.target.closest('.sidebar-title, .sidebar-about > a[href="/"]');
-      var drawer = document.getElementById('_drawer');
-
-      return trigger && drawer && drawer.classList.contains('cover') && (drawer.opened || drawer.hasAttribute('opened'));
-    }
-
-    function hideCurrentMain(event) {
-      if (!isCoverRevealClick(event)) return;
-
-      document.getElementById('_drawer').classList.add('is-condensing');
-
-      hiddenMain = document.getElementById('_main');
-      if (!hiddenMain) return;
-
-      hiddenMain.style.opacity = '0';
-      hiddenMain.style.visibility = 'hidden';
-
-      window.clearTimeout(restoreTimer);
-      restoreTimer = window.setTimeout(restoreCurrentMain, 8000);
-    }
-
-    function restoreCurrentMain() {
-      var drawer = document.getElementById('_drawer');
-      if (drawer) drawer.classList.remove('is-condensing');
-
-      if (hiddenMain && document.getElementById('_main') === hiddenMain) {
-        hiddenMain.style.opacity = '';
-        hiddenMain.style.visibility = '';
-      }
-      hiddenMain = null;
-      window.clearTimeout(restoreTimer);
-    }
-
-    document.addEventListener('pointerdown', hideCurrentMain, true);
-    document.addEventListener('click', hideCurrentMain, true);
-
-    var pushState = document.getElementById('_pushState');
-    var drawer = document.getElementById('_drawer');
-
-    if (drawer) {
-      drawer.addEventListener('hy-drawer-transitioned', function() {
-        drawer.classList.remove('is-condensing');
-      });
-    }
-
-    if (pushState) {
-      pushState.addEventListener('hy-push-state-networkerror', restoreCurrentMain);
-    }
-  })();
-</script>
-<script>
-  (function() {
-    var indicator = document.getElementById('scroll-indicator');
-    var pushState = document.getElementById('_pushState');
-    var storageKey = 'show-home-content';
-    var pendingHomeContent = false;
-    var dismissedForCurrentOpen = false;
-
-    if (!indicator) return;
-
-    function getStoredItem(key) {
-      try {
-        return window.sessionStorage && window.sessionStorage.getItem(key);
-      } catch (error) {
-        return null;
-      }
-    }
-
-    function setStoredItem(key) {
-      pendingHomeContent = true;
-      try {
-        if (window.sessionStorage) window.sessionStorage.setItem(key, 'true');
-      } catch (error) {}
-    }
-
-    function removeStoredItem(key) {
-      pendingHomeContent = false;
-      try {
-        if (window.sessionStorage) window.sessionStorage.removeItem(key);
-      } catch (error) {}
-    }
-
-    function shouldShowHomeContent() {
-      return pendingHomeContent || getStoredItem(storageKey);
-    }
-
-    function isGreenGradientActive() {
-      var drawer = document.getElementById('_drawer');
-
-      return drawer && drawer.classList.contains('cover') && (drawer.opened || drawer.hasAttribute('opened'));
-    }
-
-    function updateIndicator() {
-      var isActive = isGreenGradientActive();
-
-      if (!isActive) dismissedForCurrentOpen = false;
-
-      indicator.classList.toggle('is-visible', isActive && !dismissedForCurrentOpen && !shouldShowHomeContent());
-    }
-
-    function updateIndicatorSoon() {
-      window.requestAnimationFrame(updateIndicator);
-    }
-
-    function showHomeContent() {
-      dismissedForCurrentOpen = true;
-      removeStoredItem(storageKey);
-      indicator.classList.remove('is-visible');
-
-      var sidebarTitle = document.querySelector('.sidebar-title');
-      if (sidebarTitle) sidebarTitle.click();
-    }
-
-    if (shouldShowHomeContent()) {
-      showHomeContent();
-    }
-
-    indicator.addEventListener('click', function(event) {
-      var target = new URL(indicator.href, window.location.href);
-      var current = new URL(window.location.href);
-      var isHome = target.origin === current.origin && target.pathname === current.pathname;
-
-      setStoredItem(storageKey);
-
-      if (isHome) {
-        event.preventDefault();
-        showHomeContent();
-      }
-    });
-
-    if (pushState) {
-      pushState.addEventListener('hy-push-state-after', function() {
-        if (shouldShowHomeContent()) {
-          showHomeContent();
-        } else {
-          updateIndicatorSoon();
-        }
-      });
-    }
-
-    document.addEventListener('init', updateIndicatorSoon, true);
-    document.addEventListener('transitioned', updateIndicatorSoon, true);
-
-    if (window.MutationObserver) {
-      new MutationObserver(updateIndicatorSoon).observe(document.documentElement, {
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['class', 'opened']
-      });
-    }
-
-    updateIndicatorSoon();
   })();
 </script>
 

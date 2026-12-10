@@ -2,30 +2,35 @@
 layout: base
 ---
 
-<article class="page mb6" role="article">
-  {% if content contains "<!--author-->" %}
-    {% assign plugins = site.plugins | default:site.gems %}
-    {% assign author = site.data.authors[page.author] | default:site.data.authors.first[1] | default:site.author %}
-    {% capture author_x %}
-      {% if author.picture %}
-        {% include_cached components/hy-img.html class="avatar" img=author.picture alt=author.name %}
-      {% elsif plugins contains 'jekyll-avatar' %}
-        {% assign avatar = author.social.github | default:author.github.username | default:author.github %}
-        {% include components/avatar-tag.html user=avatar %}
-      {% endif %}
+{% assign author = site.data.authors[page.author] | default:site.data.authors.first[1] | default:site.author %}
 
-      {{ author.about | markdownify }}
-    {% endcapture %}
+<article class="page about mb6" role="article">
+  <header class="hero">
+    <div class="hero-text">
+      <p class="hero-name">{{ site.short_title | default:site.title }}</p>
+      {% assign tagline = site.tagline | default:site.description %}
+      {% if tagline %}
+        <p class="hero-tagline">{{ tagline | markdownify | replace:'<p>','' | replace:'</p>','' | strip | replace:'York University','York&nbsp;University' }}</p>
+      {% endif %}
+      <div class="hero-social">
+        {% include components/social.html author=author %}
+      </div>
+    </div>
+    {% if author.picture %}
+      {% assign picture = author.picture.src | default:author.picture %}
+      <img class="hero-photo" src="{% include_cached smart-url url=picture %}" alt="{{ author.name }}" width="432" height="540" fetchpriority="high" decoding="async" />
+    {% endif %}
+  </header>
+
+  {% if content contains "<!--author-->" %}
+    {% capture author_x %}{{ author.about | markdownify | replace:'York University','York&nbsp;University' }}{% endcapture %}
     {% assign content = content | replace:"<!--author-->", author_x %}
   {% endif %}
 
-  <header>
-    <h1 class="page-title">{{ page.heading | default: page.title }}</h1>
-    {% include components/message.html text=page.description hide=page.hide_description %}
-  </header>
+  <h1 class="page-title">{{ page.heading | default: page.title }}</h1>
+  {% include components/message.html text=page.description hide=page.hide_description %}
 
   {{ content }}
 </article>
 
-{% include components/dingbat.html %}
 {% include body/comments.html %}

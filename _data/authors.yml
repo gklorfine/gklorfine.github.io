@@ -60,7 +60,7 @@ author1:
     <!-- You can add multiple paragraphs. -->
 
   # This photo will be used in the about section
-  picture:           /assets/img/me_pic.jpg
+  picture:           /assets/img/me_pic_portrait.jpg
 
   # Social media icons in sidebar
   # Comment/uncommet to show/hide

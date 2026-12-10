@@ -1,0 +1,41 @@
+{% comment %}
+  Overrides Hydejack's body/index.html.
+  Single-column layout: no sidebar/drawer, just the fixed header (body/menu.html) and main.
+{% endcomment %}
+
+{% include_cached pro/dark-mode-fix.html %}
+
+<script>
+  /* Dark is the default; restore a visitor's saved choice before first paint. */
+  (function () {
+    try {
+      if (localStorage.getItem('theme') !== 'light') return;
+      var b = document.body.classList;
+      b.remove('dark-mode');
+      b.add('light-mode');
+      document.documentElement.style.colorScheme = 'light';
+      var m = document.querySelector('meta[name="color-scheme"]');
+      if (m) m.content = 'light';
+    } catch (e) {}
+  })();
+</script>
+
+{% assign assets_url = "/assets/" | relative_url %}
+<hy-push-state
+  id="_pushState"
+  replace-selector="#_main"
+  link-selector="a[href]:not([href^='{{ assets_url }}']):not(.external):not(.no-push-state)"
+  script-selector="script"
+  duration="380"
+  hashchange
+>
+  {% include_cached body/menu.html %}
+  {% include body/main.html %}
+</hy-push-state>
+
+{% unless page.redirect %}
+  {% include_cached body/scripts.html %}
+  {% include my-body.html %}
+{% endunless %}
+
+{% include_cached templates/index.html %}

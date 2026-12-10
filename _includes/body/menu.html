@@ -1,0 +1,24 @@
+{% comment %}
+  Overrides Hydejack's body/menu.html: the site header.
+  Stays fixed while scrolling (auto-hide is off via `no_navbar`).
+  Hydejack inserts the dark-mode button before `.nav-span` and its loading
+  indicator at the end of `.nav-btn-bar`, so keep those hooks in place.
+{% endcomment %}
+<div id="_navbar" class="navbar fixed-top site-header">
+  <div class="content">
+    <span class="sr-only">{{ site.data.strings.jump_to | default:"Jump to" }}{{ site.data.strings.colon | default:":" }}</span>
+    <div class="nav-btn-bar">
+      <a class="site-mark no-hover" href="{{ '/' | relative_url }}">
+        <span class="site-mark-logo" aria-hidden="true"></span>
+        <span class="site-mark-name">{{ site.short_title | default:site.title }}</span>
+      </a>
+      <nav class="site-nav" aria-label="{{ site.data.strings.navigation | default:'Navigation' }}">
+        <a class="site-nav-link" href="{{ '/' | relative_url }}" data-nav="{{ '/' | relative_url }}">Home</a>
+        <a class="site-nav-link" href="{{ '/r-packages/' | relative_url }}" data-nav="{{ '/r-packages/' | relative_url }}">R Packages</a>
+        <span class="site-nav-indicator" aria-hidden="true"></span>
+      </nav>
+      <div class="nav-span"></div>
+    </div>
+  </div>
+</div>
+<hr class="sr-only" hidden />

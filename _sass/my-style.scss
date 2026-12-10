@@ -1,32 +1,515 @@
-// Consistent hover colour across all navbar buttons
-#_navbar .nav-btn:hover {
-  color: var(--body-color) !important;
+// ---------------------------------------------------------------------------
+// Single-column layout on top of Hydejack (no sidebar / drawer / cover).
+// Header: _includes/body/menu.html · Homepage: _layouts/about.html
+// Behaviour (scroll state, nav indicator, transitions): _includes/my-body.html
+// ---------------------------------------------------------------------------
+
+$col: 42rem;          // reading column
+$pad: 1.5rem;         // side padding (desktop)
+$pad-sm: 1.25rem;     // side padding (phones)
+$header-h: 3.75rem;
+$ease-out: cubic-bezier(.2, .7, .2, 1);
+
+:root {
+  // Darker, neutral dark mode (Hydejack derives a blue-grey from theme_color).
+  --dark-mode-body-bg: #161818;
+  --dark-mode-border-color: #2a2e2f;
 }
 
-// Remove focus ring on navbar buttons
-#_navbar .nav-btn:focus,
-#_navbar .nav-btn:focus-visible {
-  outline: none !important;
-  box-shadow: none !important;
+body.dark-mode {
+  --ink: #ececec;                        // headings, name, active nav
+  --accent-color: rgb(110, 186, 143);
+  --accent-color-faded: rgba(110, 186, 143, .45);
+  --body-color: #c9cbcc;
 }
 
-.nav-home-link {
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  width: auto !important;
-  padding: 0 1.25rem !important;
+body, body.light-mode {
+  --ink: #141617;
+}
+
+body.light-mode {
+  --accent-color: rgb(36, 112, 74);
+  --accent-color-faded: rgba(36, 112, 74, .4);
+}
+
+// Smooth theme switching for the pieces Hydejack doesn't already transition.
+#_navbar,
+.nav-btn-bar,
+.site-nav-link,
+.site-mark-logo,
+.hero-social a,
+.contact-form input,
+.contact-form textarea,
+.contact-form button,
+.pkg-card,
+#js-toc a {
+  transition: color .3s ease, background-color .3s ease, border-color .3s ease;
+}
+
+// --- Layout: one centred column at every width ------------------------------
+
+#_main.content,
+#_navbar > .content {
+  box-sizing: content-box;
+  max-width: $col;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: $pad;
+  padding-right: $pad;
+
+  @media (max-width: 42em) {
+    padding-left: $pad-sm;
+    padding-right: $pad-sm;
+  }
+}
+
+// Leftovers from the sidebar layout: the tinted sidebar placeholder and the
+// soft shadow Hydejack draws under its navbar.
+body::before,
+#_navbar > .content::before {
+  display: none !important;
+}
+
+#_main.content {
+  padding-top: $header-h + 3.5rem;
+  padding-bottom: 4rem;
+
+  @media (max-width: 42em) {
+    padding-top: $header-h + 2rem;
+  }
+}
+
+// --- Header ------------------------------------------------------------------
+
+#_navbar.site-header {
+  z-index: 20;
+  background-color: var(--body-bg);
+  border-bottom: 1px solid transparent;
+  transform: none !important;  // never auto-hide
+
+  &.is-scrolled {
+    border-bottom-color: var(--border-color);
+  }
+
+  > .content {
+    min-height: 0;
+    max-height: none;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .nav-btn-bar {
+    height: $header-h;
+    margin: 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
+  }
+
+  .nav-span { display: none; }
+}
+
+.site-mark {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  margin-right: auto;
   text-decoration: none !important;
-  border-color: var(--border-color) !important;
-  color: var(--menu-text);
+  border: 0 !important;
+
+  &:hover .site-mark-logo,
+  &:focus-visible .site-mark-logo {
+    background-color: var(--accent-color);
+  }
 }
 
-// R Packages page: grid of hex-logo cards
+.site-mark-name {
+  margin-left: .65rem;
+  font-family: var(--font-family-heading);
+  font-weight: 600;
+  font-size: .95rem;
+  letter-spacing: -.005em;
+  white-space: nowrap;
+  color: var(--ink);
+  opacity: 0;
+  transform: translateY(.45rem);
+  transition: opacity .25s ease, transform .4s $ease-out, color .3s ease;
+
+  .show-name & {
+    opacity: 1;
+    transform: none;
+  }
+
+  // Very narrow phones: keep the header uncluttered.
+  @media (max-width: 22.5em) {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transform: none;
+  }
+}
+
+.site-mark-logo {
+  display: block;
+  width: 1.75rem;
+  height: 1.75rem;
+  background-color: var(--ink);
+  -webkit-mask: url('/assets/img/gk-mark.png') center / contain no-repeat;
+  mask: url('/assets/img/gk-mark.png') center / contain no-repeat;
+}
+
+.site-nav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  gap: 1.5rem;
+}
+
+.site-nav-link {
+  position: relative;
+  font-size: .9rem;
+  color: var(--gray-text) !important;
+  text-decoration: none !important;
+  border: 0 !important;
+  padding: .25rem 0;
+
+  &:hover,
+  &:focus-visible,
+  &.is-active {
+    color: var(--ink) !important;
+  }
+}
+
+.site-nav-indicator {
+  position: absolute;
+  left: 0;
+  top: calc(50% + .85rem);
+  height: 1px;
+  width: 0;
+  background-color: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+
+  .is-ready & {
+    transition: transform .45s $ease-out, width .45s $ease-out, opacity .3s ease, background-color .3s ease;
+  }
+}
+
+// Hydejack's dark-mode button, inserted after the nav links.
+#_navbar #_dark-mode {
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: 0 -.5rem 0 1rem;
+  border: 0;
+  border-radius: 50%;
+  font-size: 1rem;
+  color: var(--gray-text);
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--ink);
+  }
+
+  &:focus { outline: none; }
+  &:focus-visible { outline: 1px solid var(--border-color); }
+
+  .icon-brightness-contrast {
+    display: block;
+    transition: transform .6s $ease-out;
+  }
+}
+
+body.light-mode #_dark-mode .icon-brightness-contrast {
+  transform: rotate(180deg);
+}
+
+// Hydejack's loading cog becomes a thin progress line along the header edge.
+#_navbar .loading {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  width: auto;
+  height: 1px;
+  margin: 0;
+  border: 0;
+  overflow: hidden;
+  pointer-events: none;
+
+  > * { display: none; }
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 30%;
+    background-color: var(--accent-color);
+    animation: header-progress 1.1s ease-in-out infinite;
+  }
+}
+
+@keyframes header-progress {
+  from { left: -30%; }
+  to   { left: 100%; }
+}
+
+// --- Type --------------------------------------------------------------------
+
+// One heading size everywhere; semibold weight is set in _data/variables.yml.
+.content :is(h1, h2, h3, h4, .h1, .h2, .h3, .page-title) {
+  width: auto;
+  font-size: 1.15rem;
+  line-height: 1.45;
+  letter-spacing: -.005em;
+  color: var(--ink);
+  margin: 3rem 0 .9rem;
+  padding: 0;
+  border: 0;
+  scroll-margin-top: $header-h + 1.5rem;
+}
+
+.content .page-title {
+  margin-top: 0;
+}
+
+article.page .page-title + * {
+  margin-top: 0;
+}
+
+// Hydejack's divider under page titles.
+#_main .hr {
+  display: none;
+}
+
+// --- Homepage hero -----------------------------------------------------------
+
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 9rem;
+  gap: 2.5rem;
+  align-items: start;
+  margin-bottom: 3.5rem;
+
+  @media (max-width: 34em) {
+    grid-template-columns: 1fr 6rem;
+    gap: 1.25rem;
+    margin-bottom: 2.75rem;
+  }
+}
+
+.hero-name {
+  margin: .4rem 0 .35rem;
+  font-family: var(--font-family-heading);
+  font-weight: 600;
+  font-size: 1.85rem;
+  line-height: 1.2;
+  letter-spacing: -.015em;
+  color: var(--ink);
+
+  @media (max-width: 34em) {
+    font-size: 1.5rem;
+    margin-top: 0;
+  }
+}
+
+.hero-tagline {
+  margin: 0 0 1.25rem;
+  color: var(--gray-text);
+  max-width: 26rem;
+  text-wrap: balance;
+}
+
+.hero-social ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    display: flex;
+    margin: 0;
+  }
+}
+
+// Optical nudges: these glyphs sit slightly high/low within their em box.
+.hero-social {
+  .icon-github,
+  .icon-mail { transform: translateY(.045em); }
+  .icon-orcid { transform: translateY(-.012em); }
+}
+
+// Every icon sits in the same square box, centred both ways, so glyphs from
+// the icon font, the ORCID mask and the "CV" text all share one centre line.
+.hero-social a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.3rem;
+  font-size: 1.05rem;
+  line-height: 1;
+  color: var(--gray-text) !important;
+  text-decoration: none !important;
+  border: 0 !important;
+
+  > [class^="icon-"],
+  > [class^="icon-"]::before {
+    display: block;
+    line-height: 1;
+  }
+
+  // Same hover as the GK mark in the header.
+  &:hover,
+  &:focus-visible {
+    color: var(--accent-color) !important;
+    outline: none;
+  }
+}
+
+.hero-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+// --- Lists with a leading emoji (Highlights) ---------------------------------
+// The emoji is wrapped in .li-emoji by my-body.html and hung in the gutter.
+
+article.page ul.emoji-list {
+  list-style: none;
+  padding-left: 0;
+
+  > li.has-emoji {
+    position: relative;
+    padding-left: 1.85rem;
+    margin-bottom: 1.15rem;
+  }
+
+  > li.has-emoji > p {
+    margin: 0;
+  }
+
+  .li-emoji {
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-size: .95em;
+  }
+
+  ul {
+    list-style: none;
+    padding-left: 0;
+    margin-top: .3rem;
+    color: var(--gray-text);
+
+    > li {
+      position: relative;
+      padding-left: 1rem;
+      margin-bottom: .2rem;
+
+      &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: .9em;
+        width: .4rem;
+        height: 1px;
+        background-color: currentColor;
+        opacity: .6;
+      }
+    }
+  }
+}
+
+// --- Contact form --------------------------------------------------------------
+
+.contact-form {
+  max-width: 28rem;
+
+  .form-group {
+    margin-bottom: 1rem;
+  }
+
+  label {
+    display: block;
+    margin-bottom: .3rem;
+    font-weight: 500;
+    font-size: .85rem;
+    color: var(--gray-text);
+  }
+
+  input, textarea {
+    width: 100%;
+    padding: .55rem .75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background: var(--gray-bg);
+    color: var(--body-color);
+    font-family: inherit;
+    font-size: .95rem;
+    box-sizing: border-box;
+
+    &:focus {
+      outline: none;
+      border-color: var(--accent-color-faded);
+      background: var(--body-bg);
+    }
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 8rem;
+  }
+
+  button[type="submit"] {
+    padding: .5rem 1.25rem;
+    font: inherit;
+    font-size: .9rem;
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--accent-color);
+      color: var(--accent-color);
+      outline: none;
+    }
+  }
+
+  .contact-thanks {
+    padding: 1.5rem 0;
+    color: var(--gray-text);
+  }
+}
+
+// --- R Packages page -----------------------------------------------------------
+
+// With the page title hidden, the first section heading starts the page.
+article.title-hidden > header {
+  margin: 0;
+}
+
+article.title-hidden > h2:first-of-type {
+  margin-top: 0;
+}
+
 .pkg-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-  gap: 1.5rem;
-  margin: 2rem 0;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 1.25rem;
+  margin: 1.5rem 0 2rem;
 }
 
 .pkg-card {
@@ -34,135 +517,107 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 1.5rem 1rem;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
+  padding: 1.5rem 1rem 1.25rem;
+  border: 1px solid var(--border-color) !important;
+  border-radius: 6px;
   color: var(--body-color) !important;
   text-decoration: none !important;
-  border-bottom-width: 1px !important;
-  transition: transform 0.2s, box-shadow 0.2s;
 
   &:hover,
   &:focus-visible {
-    transform: translateY(-3px);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+    border-color: var(--accent-color-faded) !important;
+    outline: none;
   }
 
   img {
-    width: 9rem;
-    height: 10.4rem;
+    width: 8.5rem;
+    height: 9.8rem;
     object-fit: contain;
     margin-bottom: 1rem;
   }
 
   .pkg-name {
     font-family: var(--font-family-heading);
-    font-weight: bold;
-    font-size: 1.15rem;
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--ink);
   }
 
   .pkg-desc {
-    font-size: 0.85rem;
-    color: var(--gray);
-    margin-top: 0.25rem;
+    font-size: .85rem;
+    color: var(--gray-text);
+    margin-top: .2rem;
   }
 
   .pkg-status {
-    font-size: 0.8rem;
+    font-size: .8rem;
     color: var(--accent-color);
-    margin-top: 0.5rem;
+    margin-top: .5rem;
   }
 }
 
-.contact-form {
-  .form-group {
-    margin-bottom: 1rem;
-  }
+// --- Footer ----------------------------------------------------------------------
 
-  label {
-    display: block;
-    margin-bottom: 0.25rem;
-    font-weight: bold;
-    font-size: 0.9rem;
-  }
+#_main footer.content {
+  position: static;
+  width: auto;
+  max-width: none;
+  min-height: 0;
+  margin: 5rem 0 0;
+  padding: 0;
+  text-align: left;
+  color: var(--gray);
 
-  input, textarea {
-    width: 100%;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--border-color);
-    border-radius: 4px;
-    background: var(--body-bg);
-    color: var(--body-color);
-    font-family: inherit;
-    font-size: 1rem;
-    box-sizing: border-box;
-
-    &:focus {
-      outline: none;
-      border-color: var(--accent-color);
-    }
-  }
-
-  textarea { resize: vertical; }
-
-  .contact-thanks {
-    text-align: center;
-    padding: 2rem 0;
-    font-size: 1.1rem;
-  }
+  hr { border-color: var(--border-color); margin: 0 0 1.25rem; }
+  p { margin-bottom: .25rem; }
+  small { font-size: .8rem; }
+  a { color: inherit; }
 }
 
-// Custom fixed TOC — only rendered by JS at 104rem+, so display:none is a safety net
+// The ❖ ornament between page and footer.
+.dingbat { display: none; }
+
+// --- Table of contents (wide screens only; built by my-body.html) ----------------
+
 #js-toc {
   display: none;
 
   @media (min-width: 104rem) {
     display: block;
     position: fixed;
-    top: 8rem;
-    right: 2rem;
-    width: 14rem;
+    top: $header-h + 3.5rem;
+    right: 2.5rem;
+    width: 13rem;
     z-index: 10;
-    font-size: 0.8rem;
+    font-size: .8rem;
+    line-height: 1.5;
 
+    // Label text is "TABLE OF CONTENTS" in my-body.html; render it in sentence case.
     p {
       color: var(--gray);
-      font-size: 0.7rem;
-      letter-spacing: 0.08em;
-      margin-bottom: 0.5rem;
+      text-transform: lowercase;
+      margin: 0 0 .6rem;
+      &::first-letter { text-transform: uppercase; }
     }
 
     ol {
-      list-style: decimal;
-      padding-left: 1.25rem;
+      list-style: none;
+      padding: 0;
       margin: 0;
     }
 
-    li + li { margin-top: 0.25rem; }
+    li + li { margin-top: .35rem; }
 
     a {
-      color: var(--gray-text);
+      color: var(--gray);
       text-decoration: none;
-      &:hover { color: var(--body-color); }
+      border: 0;
+      &:hover, &.is-active { color: var(--ink); }
     }
   }
 }
 
-@media screen and (min-width: 54em) {
-  .content { max-width: 54rem; }
-}
-
-@media screen and (min-width: 86em) {
-  .content { max-width: 60rem; }
-}
-
-// Divider line under content headings (not the page title, which has its own divider).
-// width: 100% cancels Hydejack's large-heading expansion so the border matches the .hr div width.
-article.page h1:not(.page-title) {
-  width: 100%;
-  padding-bottom: .5rem;
-  border-bottom: 1px solid var(--border-color);
-}
+// --- Misc ---------------------------------------------------------------------------
 
 .photo-tooltip {
   cursor: pointer;
@@ -170,66 +625,46 @@ article.page h1:not(.page-title) {
 }
 
 #ringo-popup {
-  display: none;
+  display: block;
   position: fixed;
+  top: 0;
+  left: 0;
   z-index: 9999;
   pointer-events: none;
   border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .4);
   width: 160px;
   height: 213px;
   object-fit: cover;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px) scale(.98);
+  transform-origin: 50% 100%;
+  transition: opacity .18s ease, transform .25s $ease-out, visibility 0s linear .25s;
+
+  &.is-below {
+    transform: translateY(-6px) scale(.98);
+    transform-origin: 50% 0;
+  }
+
+  &.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity .18s ease, transform .25s $ease-out, visibility 0s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ringo-popup,
+  #ringo-popup.is-below {
+    transform: none;
+  }
 }
 
 // Hide Hydejack's built-in swipe finger.
 #_swipe {
   display: none;
-}
-
-#scroll-indicator {
-  position: fixed;
-  top: clamp(2rem, 6vw, 4rem);
-  right: clamp(2rem, 6vw, 4rem);
-  z-index: 9999;
-  color: rgba(255, 255, 255, 0.85);
-  background: transparent;
-  border: 2px solid rgba(255, 255, 255, 0.62);
-  border-radius: 50%;
-  padding: 0.35rem;
-  cursor: pointer;
-  line-height: 0;
-  text-decoration: none;
-  opacity: 0;
-  pointer-events: none;
-  transition: background-color 0.2s, color 0.2s, opacity 0.5s;
-
-  svg { display: block; }
-
-  &.is-visible {
-    opacity: 1;
-    pointer-events: auto;
-    animation: scroll-bounce 2s ease-in-out infinite;
-  }
-
-  &:hover,
-  &:focus-visible {
-    color: #fff;
-    border-color: rgba(255, 255, 255, 0.92);
-  }
-
-  &:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 0.25rem;
-  }
-}
-
-@keyframes scroll-bounce {
-  0%, 100% {
-    transform: translateX(0) scale(1);
-  }
-  50% {
-    transform: translateX(16px) scale(1.12);
-  }
 }
 
 .icon-orcid::before {
@@ -241,15 +676,15 @@ article.page h1:not(.page-title) {
   background-color: currentColor;
   -webkit-mask: url('/assets/img/orcid.svg') center / contain no-repeat;
   mask: url('/assets/img/orcid.svg') center / contain no-repeat;
-  vertical-align: -0.1em;
+  vertical-align: -.1em;
 }
 
 .icon-cv::before {
   font-family: var(--font-family-heading) !important;
   content: 'CV' !important;
-  font-size: 1em;
-  font-weight: 900;
-  letter-spacing: -0.02em;
+  font-size: .95em;
+  font-weight: 800;
+  letter-spacing: -.02em;
 }
 
 .dl-table {
@@ -264,5 +699,15 @@ article.page h1:not(.page-title) {
 
   .btn, .gumroad-button  {
     margin: 1rem 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-nav-indicator,
+  #_dark-mode .icon-brightness-contrast {
+    transition: none !important;
+  }
+  #_navbar .loading::after {
+    animation-duration: 2.5s;
   }
 }
