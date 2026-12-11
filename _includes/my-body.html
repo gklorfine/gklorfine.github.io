@@ -645,3 +645,10 @@ Example code for using Matamo as alternative analytics solution.
     if (still && still.addEventListener) still.addEventListener('change', req);
   })();
 </script>
+
+{% if jekyll.environment == 'production' %}
+<!-- Cloudflare Web Analytics (cookie-free). Production builds only, so local
+     previews aren't counted. "spa" counts page changes made by Hydejack's
+     in-page navigation as separate page views. -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "31cb8e6762154e749f248c1cd24e3b89", "spa": true}'></script>
+{% endif %}
