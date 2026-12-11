@@ -6,17 +6,29 @@
 {% include_cached pro/dark-mode-fix.html %}
 
 <script>
-  /* Dark is the default; restore a visitor's saved choice before first paint. */
+  /* Theme before first paint: the visitor's own choice if they've used the
+     toggle, otherwise their system setting (dark if the browser doesn't say). */
   (function () {
-    try {
-      if (localStorage.getItem('theme') !== 'light') return;
-      var b = document.body.classList;
-      b.remove('dark-mode');
-      b.add('light-mode');
-      document.documentElement.style.colorScheme = 'light';
-      var m = document.querySelector('meta[name="color-scheme"]');
-      if (m) m.content = 'light';
-    } catch (e) {}
+    var b = document.body.classList, m = document.querySelector('meta[name="color-scheme"]');
+    var tc = document.querySelector('meta[name="theme-color"]');  /* phone browser bar tint */
+    var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+    function saved() { try { return localStorage.getItem('theme'); } catch (e) { return null; } }
+    function apply(light) {
+      b.toggle('light-mode', light);
+      b.toggle('dark-mode', !light);
+      document.documentElement.style.colorScheme = light ? 'light' : 'dark';
+      if (m) m.content = light ? 'light' : 'dark';
+      if (tc) tc.content = light ? '#ffffff' : '{{ site.theme_color | default: "rgb(22,24,24)" }}';
+    }
+    window._applyTheme = apply;
+    var s = saved();
+    apply(s ? s === 'light' : !!(mq && mq.matches));
+    /* Follow system changes while the page is open, unless the visitor chose. */
+    if (mq) {
+      var follow = function () { if (!saved()) apply(mq.matches); };
+      if (mq.addEventListener) mq.addEventListener('change', follow);
+      else if (mq.addListener) mq.addListener(follow);
+    }
   })();
 </script>
 

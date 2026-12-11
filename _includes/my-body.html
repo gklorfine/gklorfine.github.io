@@ -108,9 +108,16 @@
       pushState.addEventListener('hy-push-state-after', watchName);
     }
 
-    /* Remember the visitor's light/dark choice (dark is the default). */
+    /* Remember the visitor's light/dark choice, but only while it differs from
+       their system setting; choosing the system's theme goes back to following it. */
     document.addEventListener('hydejack-dark-mode-toggle', function(e) {
-      try { localStorage.setItem('theme', e.detail ? 'dark' : 'light'); } catch (err) {}
+      var dark = !!e.detail;
+      if (window._applyTheme) window._applyTheme(!dark);  /* keep meta tags in step */
+      var sysLight = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+      try {
+        if (dark !== sysLight) localStorage.removeItem('theme');
+        else localStorage.setItem('theme', dark ? 'dark' : 'light');
+      } catch (err) {}
     });
   })();
 </script>
