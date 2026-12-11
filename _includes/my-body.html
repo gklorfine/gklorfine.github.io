@@ -92,12 +92,21 @@
       var headerH = navbar.offsetHeight;
       nameObserver = new IntersectionObserver(function(entries) {
         var e = entries[entries.length - 1];
+        /* A hero being swapped out by page navigation reports "not visible";
+           ignore it so the name doesn't flash in and back out. */
+        if (!e.target.isConnected) return;
         navbar.classList.toggle('show-name', !e.isIntersecting && e.boundingClientRect.top < headerH);
       }, { rootMargin: '-' + headerH + 'px 0px 0px 0px', threshold: 0 });
       nameObserver.observe(hero);
     }
     watchName();
-    if (pushState) pushState.addEventListener('hy-push-state-after', watchName);
+    if (pushState) {
+      /* Freeze the name while the page is swapped; re-evaluate on the new page. */
+      pushState.addEventListener('hy-push-state-start', function() {
+        if (nameObserver) { nameObserver.disconnect(); nameObserver = null; }
+      });
+      pushState.addEventListener('hy-push-state-after', watchName);
+    }
 
     /* Remember the visitor's light/dark choice (dark is the default). */
     document.addEventListener('hydejack-dark-mode-toggle', function(e) {
