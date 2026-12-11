@@ -266,6 +266,23 @@
       preload();
     }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
+    /* Mark the sticky Back/Next row while it is pinned to the window's
+       bottom edge rather than sitting in place. */
+    var nav = root.querySelector('.mw-nav');
+    function pinned() {
+      if (!root.isConnected) {
+        window.removeEventListener('scroll', pinned);
+        window.removeEventListener('resize', pinned);
+        return;
+      }
+      var r = nav.getBoundingClientRect(), h = window.innerHeight;
+      var natural = nav.nextElementSibling.getBoundingClientRect().top;
+      nav.classList.toggle('is-stuck', r.bottom >= h - 1 && natural > h + 1);
+    }
+    window.addEventListener('scroll', pinned, { passive: true });
+    window.addEventListener('resize', pinned);
+    pinned();
+
     for (var i = 0; i < caps.length; i++) caps[i].hidden = i !== 0;
     img.alt = caps[0].getAttribute('data-alt') || '';
     img.src = fade.src = url('s0');
