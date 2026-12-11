@@ -774,9 +774,8 @@ body, body.light-mode {
   @media print { display: none; }
 }
 
-// On phones the mosaic line takes the place of the header's hairline.
-@media (max-width: 699.98px) {
-  body.has-stat-bg #_navbar.site-header.is-scrolled {
-    border-bottom-color: transparent;
-  }
+// Where the mosaic is a line (phones, narrow windows), it takes the place
+// of the header's hairline.
+body.stat-line #_navbar.site-header.is-scrolled {
+  border-bottom-color: transparent;
 }
