@@ -1,0 +1,104 @@
+---
+layout: page
+title: Mosaic Plots
+permalink: /mosaic/
+sitemap: true
+description: >
+  A step-by-step introduction to spine plots and mosaic displays.
+hide_description: true
+---
+
+<link rel="stylesheet" href="{{ '/assets/bower_components/katex/dist/katex.min.css' | relative_url }}">
+
+<p>A mosaic display shows a table of counts as tiles, where the area of each tile is proportional to its count. It shows both how the counts are distributed and how the variables are related.</p>
+<p>The steps below build one from the hair and eye colour counts in the table (R&rsquo;s <code>HairEyeColor</code> data, summed over sex) to see whether the two traits are related. Use Back and Next to step through the plot, and the Observed, Expected and Residuals tabs to switch what the table shows. The Expected table shows the counts we would expect if hair and eye colour were not related, and the Residuals table shows Pearson residuals: the standardized differences between the observed and expected counts.</p>
+
+<div id="mosaic-walk" class="mosaic-walk step-0 view-obs" data-base="{{ '/assets/img/mosaic/' | relative_url }}" data-v="{{ site.time | date: '%s' }}">
+  <div class="mw-tablewrap">
+    <div class="mw-views" role="tablist" aria-label="Table shows">
+      <button type="button" role="tab" data-view="obs" aria-selected="true">Observed</button>
+      <button type="button" role="tab" data-view="exp" aria-selected="false">Expected</button>
+      <button type="button" role="tab" data-view="res" aria-selected="false">Residuals</button>
+    </div>
+    <table class="mw-table">
+      <colgroup><col><col><col><col><col><col></colgroup>
+      <thead>
+        <tr class="mw-varrow"><th></th><th scope="colgroup" colspan="4">Hair colour</th><th class="et"></th></tr>
+        <tr><th scope="col" class="mw-var">Eye colour</th><th scope="col">Black</th><th scope="col">Brown</th><th scope="col">Red</th><th scope="col">Blond</th><th scope="col" class="et">Total</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Green</th><td data-i="3" data-e="11.7" data-r="-1.95">5</td><td data-i="7" data-e="30.9" data-r="-0.35">29</td><td data-i="11" data-e="7.7" data-r="2.28">14</td><td data-i="15" data-e="13.7" data-r="0.61">16</td><td class="et">64</td></tr>
+        <tr><th scope="row">Hazel</th><td data-i="2" data-e="17.0" data-r="-0.48">15</td><td data-i="6" data-e="44.9" data-r="1.35">54</td><td data-i="10" data-e="11.2" data-r="0.85">14</td><td data-i="14" data-e="20.0" data-r="-2.23">10</td><td class="et">93</td></tr>
+        <tr><th scope="row">Blue</th><td data-i="1" data-e="39.2" data-r="-3.07">20</td><td data-i="5" data-e="103.9" data-r="-1.95">84</td><td data-i="9" data-e="25.8" data-r="-1.73">17</td><td data-i="13" data-e="46.1" data-r="7.05">94</td><td class="et">215</td></tr>
+        <tr><th scope="row">Brown</th><td data-i="0" data-e="40.1" data-r="4.40">68</td><td data-i="4" data-e="106.3" data-r="1.23">119</td><td data-i="8" data-e="26.4" data-r="-0.07">26</td><td data-i="12" data-e="47.2" data-r="-5.85">7</td><td class="et">220</td></tr>
+      </tbody>
+      <tfoot>
+        <tr><th scope="row">Total</th><td class="ht">108</td><td class="ht">286</td><td class="ht">71</td><td class="ht">127</td><td class="et n">592</td></tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="mw-figure">
+    <img class="mw-img" src="{{ '/assets/img/mosaic/dark/s0.webp' | relative_url }}?v={{ site.time | date: '%s' }}" width="1240" height="1120" alt="">
+    <img class="mw-fade" src="{{ '/assets/img/mosaic/dark/s0.webp' | relative_url }}?v={{ site.time | date: '%s' }}" width="1240" height="1120" alt="" aria-hidden="true">
+  </div>
+
+  <div class="mw-nav">
+    <button type="button" class="mw-prev" disabled>&larr; Back</button>
+    <span class="mw-count" aria-live="polite">Step 1 of 4</span>
+    <button type="button" class="mw-next">Next &rarr;</button>
+  </div>
+
+  <div class="mw-captions">
+    <section data-alt="Four columns, one per hair colour, labelled 108, 286, 71 and 127, with widths in proportion.">
+      <h3>1. Hair colour</h3>
+      <p>Start with one variable. Each hair colour gets a column, and its width is proportional to its total in the bottom row of the table. Brown hair has the largest total (286), so it gets the widest column.</p>
+    </section>
+    <section data-alt="Each hair column split by its observed eye colour counts. Tiles show observed counts.">
+      <h3>2. Observed counts</h3>
+      <p>Next, split each column by eye colour, using the counts in the table. Each tile&rsquo;s area is proportional to its count. Of the 127 people with blond hair, 94 have blue eyes, so blue takes up most of the blond column.</p>
+      <p>A mosaic display with only two variables can also be referred to as a spine plot.</p>
+    </section>
+    <section data-alt="Each column split by eye colour in the same proportions, so the splits line up across columns. Tiles show expected counts.">
+      <h3>3. Expected counts</h3>
+      <p>If hair colour and eye colour were independent, every column would be split in the same proportions as the eye colour totals in the right-hand column of the table. The splits would then line up across the columns.</p>
+      <p>The tiles and the table now show the expected counts. Each is its hair total times its eye total, divided by the overall total. For black hair and brown eyes:</p>
+      <!-- KaTeX 0.11.1, pre-rendered: E = \frac{108 \times 220}{592} = 40.1 -->
+      <div class="mw-eq"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mfrac><mrow><mn>108</mn><mo>×</mo><mn>220</mn></mrow><mn>592</mn></mfrac><mo>=</mo><mn>40.1</mn></mrow><annotation encoding="application/x-tex">E = \frac{108 \times 220}{592} = 40.1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">E</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:2.00744em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.32144em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">5</span><span class="mord">9</span><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span><span class="mord">0</span><span class="mord">8</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mord">2</span><span class="mord">2</span><span class="mord">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">4</span><span class="mord">0</span><span class="mord">.</span><span class="mord">1</span></span></span></span></span></div>
+    </section>
+    <section data-alt="The observed spine plot with tiles shaded blue or red by Pearson residual; the table shows the residuals.">
+      <h3>4. Residuals</h3>
+      <p>To compare the observed count <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi></mrow><annotation encoding="application/x-tex">O</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.02778em;">O</span></span></span></span> with the expected count <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">E</span></span></span></span>, the table now shows the Pearson residual <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.02778em;">r</span></span></span></span> for each cell. For black hair and brown eyes:</p>
+      <!-- KaTeX 0.11.1, pre-rendered: r = \frac{O - E}{\sqrt{E}} = \frac{68 - 40.1}{\sqrt{40.1}} = 4.40 -->
+      <div class="mw-eq"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mfrac><mrow><mi>O</mi><mo>−</mo><mi>E</mi></mrow><msqrt><mi>E</mi></msqrt></mfrac><mo>=</mo><mfrac><mrow><mn>68</mn><mo>−</mo><mn>40.1</mn></mrow><msqrt><mn>40.1</mn></msqrt></mfrac><mo>=</mo><mn>4.40</mn></mrow><annotation encoding="application/x-tex">r = \frac{O - E}{\sqrt{E}} = \frac{68 - 40.1}{\sqrt{40.1}} = 4.40</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.02778em;">r</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:2.29033em;vertical-align:-0.93em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.36033em;"><span style="top:-2.1833349999999996em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9266650000000001em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord mathdefault" style="margin-right:0.05764em;">E</span></span></span><span style="top:-2.886665em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg width='400em' height='1.08em' viewBox='0 0 400000 1080' preserveAspectRatio='xMinYMin slice'><path d='M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z'/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.11333499999999996em;"><span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.02778em;">O</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">E</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.93em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:2.25144em;vertical-align:-0.93em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.32144em;"><span style="top:-2.2027799999999997em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.90722em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord">4</span><span class="mord">0</span><span class="mord">.</span><span class="mord">1</span></span></span><span style="top:-2.86722em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg width='400em' height='1.08em' viewBox='0 0 400000 1080' preserveAspectRatio='xMinYMin slice'><path d='M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z'/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.13278em;"><span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">6</span><span class="mord">8</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mord">4</span><span class="mord">0</span><span class="mord">.</span><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.93em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">4</span><span class="mord">.</span><span class="mord">4</span><span class="mord">0</span></span></span></span></span></div>
+      <p>Residuals can be read roughly like <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi></mrow><annotation encoding="application/x-tex">z</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.04398em;">z</span></span></span></span>-scores.</p>
+      <p>The plot is back to the observed counts, with each tile shaded the same way as the table. Blue tiles have more people than expected, and red tiles (with dashed borders) have fewer. The colour gets stronger as the residual grows, up to &plusmn;4. The largest residual is for blond hair and blue eyes (+7.05). It means the observed number of blond-haired, blue-eyed people (94) is far greater than would be expected if there was no relationship between hair colour and eye colour (46.1).</p>
+    </section>
+  </div>
+
+  <p class="mw-credit">Plots made with <a href="https://friendly.github.io/ggmosaic2/">ggmosaic2</a>.</p>
+</div>
+
+<script src="{{ '/assets/js/mosaic-walk.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>

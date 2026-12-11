@@ -612,9 +612,9 @@ Example code for using Matamo as alternative analytics solution.
         parts = v1 <= lw ? [[L0 + v, w]] : v >= lw ? [[R0 + v - lw, w]] : [[L0 + v, lw - v], [R0, v1 - lw]];
         y = y0;
         for (j = 0; j < 4; j++) {
-          h = ah * lerp(cs[j] / N, O[i][j] / rs[i], t); r = R[i][j] * t; a = shade(r, [.14, .08, .03]);
+          h = ah * lerp(cs[j] / N, O[i][j] / rs[i], t); r = R[i][j] * t; a = shade(r, [.26, .16, .07]);
           ctx.setLineDash(r < -1 ? [3, 3] : []);
-          ctx.strokeStyle = rgba(r > 1 ? 'pos' : r < -1 ? 'neg' : 'ink', r > 1 || r < -1 ? .3 : .13);
+          ctx.strokeStyle = rgba(r > 1 ? 'pos' : r < -1 ? 'neg' : 'ink', r > 1 || r < -1 ? .5 : .26);
           for (k = 0; k < parts.length; k++) {
             if (parts[k][1] < 3) continue;  /* skip slivers */
             if (a) { ctx.fillStyle = rgba(r > 0 ? 'pos' : 'neg', a); ctx.fillRect(parts[k][0], y, parts[k][1], h); }

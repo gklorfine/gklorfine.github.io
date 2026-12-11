@@ -9,9 +9,11 @@ author1:
   # Markdown enabled, can use multiple paragraphs (enabled by `|`)
   about:             |
     I'm a graduate student in the Quantitative Methods program at York University, Toronto, Canada. 
-    My research thus far has focused on [R package development](https://gavinklorfine.com/r-packages/), the (mis)use of statistical methods, and reproducibility. 
+    My research thus far has focused on [R package development](https://gavinklorfine.com/r-packages/), data visualization, categorical data analysis, and the (mis)use of statistical methods. 
     I am also interested in statistical programming more broadly, with a focus on R and Python. When I'm not in the lab,
     I am usually playing guitar or spending time with my dog, <span class="photo-tooltip">Ringo</span>.
+
+    Representing my interests, the tiles in the margins of this page (or underneath the header on a mobile device) are a mosaic display, a way to visualize multidimensional categorical data. Use [my mosaic teaching tool](https://gavinklorfine.com/mosaic/) to learn more.
 
     # Highlights of my work
 
