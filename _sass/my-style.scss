@@ -372,11 +372,14 @@ article.page .page-title + * {
     line-height: 1;
   }
 
-  // Same hover as the GK mark in the header.
+  // Same hover as the GK mark in the header: a .3s fade to the accent colour.
+  // The transition is repeated here because Hydejack's `hy-push-state a:hover`
+  // shortens it to 50ms while hovered, which made the icons snap instead of fade.
   &:hover,
   &:focus-visible {
     color: var(--accent-color) !important;
     outline: none;
+    transition: color .3s ease, background-color .3s ease, border-color .3s ease;
   }
 }
 
