@@ -25,7 +25,7 @@ title:                 Gavin Klorfine
 # A short description (~150 chars) of the page used for the meta description tag.
 # Can use markdown, but no more than one paragraph (enforced by `>`)
 description:           >
-  My personal website.
+  Website of Gavin Klorfine, a quantitative methods graduate student at York University, Toronto, Canada.
 
 # A shorter description for the sidebar.
 tagline:               Quantitative Methods graduate student at York University, Toronto, Canada.
@@ -43,8 +43,8 @@ apple_touch_icon:      /assets/img/green_gk.png
 # This should be the same author as first entry in `_data/authors.yml`.
 author:
   # Used by `jekyll-feed`:
-  name:                <Gavin> <Klorfine>
-  email:               <gklorfin@yorku.ca>
+  name:                Gavin Klorfine
+  email:               gklorfin@yorku.ca
   # # Used by `jekyll-seo-tag`:
   # twitter:             <username>
 
@@ -113,7 +113,16 @@ theme_color:           rgb(22,24,24)
 # Defaults to the [System Monospace Font Stack](https://qwtel.com/posts/software/the-monospaced-system-ui-css-font-stack/).
 # font_code:             Fira Code, Menlo, Monaco, Consolas, monospace;
 
+# Image shown when a page is shared (link previews). `summary` keeps it a small
+# square-ish card so the portrait isn't cropped to a wide banner.
+twitter:
+  card:                summary
+
 defaults:
+  - scope:
+      path:            ""
+    values:
+      image:           /assets/img/me_pic_portrait.jpg
   # You can use this to provide a default accent color and background for
   # all pages under a given path:
   - scope:
@@ -310,10 +319,14 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - functions
+  # Theme license files stay in the repo but are not published as pages.
+  - README.md
+  - LICENSE.md
+  - NOTICE.md
+  - licenses
 include:
   - _routes.json
   - .well-known
-  - LICENSE.md
 
 
 # Plugins

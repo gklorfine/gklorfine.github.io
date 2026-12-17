@@ -1,7 +1,7 @@
 {% seo title=false %}
 {% if page.cover %}
 <title>{{ site.title }}</title>
-{% elsif page.title %}
+{% elsif page.title and page.title != site.title %}
 <title>{{ page.title }} | {{ site.title }}</title>
 {% else %}
 <title>{{ site.title }}</title>
